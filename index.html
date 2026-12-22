@@ -2,53 +2,102 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Market Öneri Listesi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Market Rehberi</title>
 <style>
-:root{color-scheme:light dark;--bg:#fff;--fg:#111;--muted:#666;--line:#8884;--chip:#8882;--accent:#0b6bcb}
-@media (prefers-color-scheme:dark){:root{--bg:#121212;--fg:#f1f1f1;--muted:#aaa;--line:#8885;--chip:#8883;--accent:#4da3ff}}
-body{font-family:system-ui,sans-serif;max-width:34rem;margin:auto;padding:1rem;background:var(--bg);color:var(--fg)}
-h1{font-size:1.35rem;margin:0 0 .8rem}
-input,button{font:inherit;padding:.65rem;box-sizing:border-box;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit}
-button{cursor:pointer}
-form{display:grid;gap:.5rem;margin-bottom:.8rem}
-.row{display:flex;gap:.5rem}
-.row input{flex:1;min-width:0}
-.filtreler{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0 1rem}
-.chip{padding:.35rem .7rem;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-size:.88rem}
-.chip.aktif{background:var(--accent);color:#fff;border-color:var(--accent)}
-ul{list-style:none;padding:0;margin:0}
-li{border-bottom:1px solid var(--line);padding:.75rem 0}
-.urun-ad{font-weight:600;line-height:1.35}
-.meta{font-size:.88rem;color:var(--muted);margin-top:.25rem;display:flex;flex-wrap:wrap;gap:.4rem .7rem}
-.market{color:var(--accent);font-weight:500}
-#mesaj{font-size:.9rem;color:var(--muted);margin:.4rem 0}
-#sifirla{margin-top:1.5rem;font-size:.85rem;color:var(--muted)}
+:root{
+  --bg:#f4f5f7;--card:#ffffff;--fg:#111827;--muted:#6b7280;
+  --line:#e5e7eb;--chip:#e5e7eb;--accent:#0f766e;--accent-fg:#fff;
+  --tag-bg:#ecfdf5;--tag-fg:#065f46;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0f1115;--card:#181b21;--fg:#f3f4f6;--muted:#9ca3af;
+    --line:#272b34;--chip:#262a33;--accent:#14b8a6;--accent-fg:#06231f;
+    --tag-bg:#132a27;--tag-fg:#5eead4;
+  }
+}
+*{box-sizing:border-box}
+body{
+  font-family:system-ui,-apple-system,sans-serif;
+  margin:0;padding:0 0 2rem;background:var(--bg);color:var(--fg);
+}
+header{
+  position:sticky;top:0;z-index:10;background:var(--bg);
+  padding:.9rem 1rem .6rem;border-bottom:1px solid var(--line);
+}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:.65rem}
+h1{font-size:1.25rem;margin:0;letter-spacing:-.02em}
+.icon-btn{
+  border:1px solid var(--line);background:var(--card);color:var(--fg);
+  border-radius:10px;padding:.4rem .65rem;font-size:.95rem;cursor:pointer;
+}
+#ara{
+  width:100%;padding:.65rem .85rem;font:inherit;font-size:.95rem;
+  border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);
+}
+.scroller{
+  display:flex;gap:.4rem;overflow-x:auto;padding:.55rem 0 .15rem;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.scroller::-webkit-scrollbar{display:none}
+.chip{
+  flex:none;padding:.35rem .75rem;border-radius:999px;border:none;
+  background:var(--chip);color:var(--fg);font:inherit;font-size:.85rem;font-weight:500;cursor:pointer;
+}
+.chip.aktif{background:var(--accent);color:var(--accent-fg)}
+main{max-width:36rem;margin:auto;padding:.75rem 1rem}
+#durum{font-size:.82rem;color:var(--muted);margin:0 0 .65rem;display:flex;justify-content:space-between}
+.liste{display:grid;gap:.65rem}
+.kart{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:.85rem .95rem;
+}
+.kart-ust{display:flex;justify-content:space-between;align-items:flex-start;gap:.6rem}
+.urun{font-weight:650;font-size:1rem;line-height:1.3}
+.kat{
+  flex:none;font-size:.72rem;font-weight:600;padding:.2rem .5rem;border-radius:6px;
+  background:var(--chip);color:var(--muted);white-space:nowrap;
+}
+.not{font-size:.88rem;color:var(--muted);margin-top:.35rem;line-height:1.35}
+.marketler{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.55rem}
+.mtag{
+  font-size:.78rem;font-weight:600;padding:.22rem .55rem;border-radius:8px;
+  background:var(--tag-bg);color:var(--tag-fg);
+}
+.bos{text-align:center;color:var(--muted);padding:2.5rem 1rem;font-size:.95rem}
+footer{max-width:36rem;margin:1.5rem auto 0;padding:0 1rem;text-align:center}
+#sifirla{background:none;border:none;color:var(--muted);font-size:.82rem;text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
-<h1>Market Öneri Listesi</h1>
 
-<form id="form">
-  <div class="row">
-    <input id="urun" placeholder="Ürün adı" required>
-    <button type="submit">Ekle</button>
+<header>
+  <div class="top">
+    <h1>Market Rehberi</h1>
+    <button id="yenile" class="icon-btn" type="button" aria-label="Yenile">↻ Yenile</button>
   </div>
-  <div class="row">
-    <input id="market" placeholder="Market (ör. Rewe, Edeka)">
-    <input id="not" placeholder="Not (opsiyonel)">
-  </div>
-</form>
+  <input id="ara" type="search" placeholder="Ürün, marka veya not ara (ör. kefir, bio, feta)...">
+  <div id="marketFiltre" class="scroller"></div>
+  <div id="katFiltre" class="scroller"></div>
+</header>
 
-<div id="filtreler" class="filtreler"></div>
-<p id="mesaj" role="status"></p>
-<ul id="liste"></ul>
-<button id="sifirla" type="button">Bağlantı bilgilerini sil</button>
+<main>
+  <div id="durum"><span id="sayac"></span><span id="bilgi"></span></div>
+  <div id="liste" class="liste"></div>
+</main>
+
+<footer>
+  <button id="sifirla" type="button">Bağlantı bilgilerini sıfırla</button>
+</footer>
 
 <script>
 const $ = id => document.getElementById(id);
 let tumUrunler = [];
 let seciliMarket = "Tümü";
+let seciliKat = "Tümü";
 
 function ayar(ad, soru) {
   let v = localStorage.getItem(ad);
@@ -58,35 +107,30 @@ function ayar(ad, soru) {
   }
   return v;
 }
+
 const url = ayar("url", "Apps Script web uygulaması URL'si (/exec ile biter):");
 const token = ayar("token", "Belirlediğin şifre (TOKEN):");
 
-async function istek(body) {
-  const res = body
-    ? await fetch(url, { method: "POST", body: JSON.stringify({ ...body, token }) })
-    : await fetch(url + "?token=" + encodeURIComponent(token));
-  const data = await res.json();
-  if (data.status === "error") throw new Error(data.message);
-  return data;
+function marketleriAyir(marketStr) {
+  return (marketStr || "")
+    .replace(/\(.*?\)/g, "")
+    .split(/[,;/]+/)
+    .map(m => m.trim())
+    .filter(Boolean);
 }
 
-function marketListesi(items) {
-  const set = new Set();
-  items.forEach(it => {
-    (it.market || "")
-      .split(/[,;/]+/)
-      .map(m => m.replace(/\(.*?\)/g, "").trim())
-      .filter(Boolean)
-      .forEach(m => set.add(m));
-  });
-  return ["Tümü", ...Array.from(set).sort((a, b) => a.localeCompare(b, "tr"))];
+function benzersizListesi(dizi) {
+  return ["Tümü", ...Array.from(new Set(dizi)).sort((a, b) => a.localeCompare(b, "tr"))];
 }
 
 function ciz() {
-  const marketler = marketListesi(tumUrunler);
-  if (!marketler.includes(seciliMarket)) seciliMarket = "Tümü";
+  const marketler = benzersizListesi(tumUrunler.flatMap(it => marketleriAyir(it.market)));
+  const kategoriler = benzersizListesi(tumUrunler.map(it => (it.kategori || "").trim()).filter(Boolean));
 
-  $("filtreler").replaceChildren(...marketler.map(m => {
+  if (!marketler.includes(seciliMarket)) seciliMarket = "Tümü";
+  if (!kategoriler.includes(seciliKat)) seciliKat = "Tümü";
+
+  $("marketFiltre").replaceChildren(...marketler.map(m => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "chip" + (m === seciliMarket ? " aktif" : "");
@@ -95,78 +139,111 @@ function ciz() {
     return b;
   }));
 
-  const gorunen = seciliMarket === "Tümü"
-    ? tumUrunler
-    : tumUrunler.filter(it => (it.market || "").toLowerCase().includes(seciliMarket.toLowerCase()));
-
-  $("liste").replaceChildren(...gorunen.map(item => {
-    const li = document.createElement("li");
-
-    const ad = document.createElement("div");
-    ad.className = "urun-ad";
-    ad.textContent = item.urun;
-    li.append(ad);
-
-    if (item.market || item.not) {
-      const meta = document.createElement("div");
-      meta.className = "meta";
-      if (item.market) {
-        const m = document.createElement("span");
-        m.className = "market";
-        m.textContent = "🛒 " + item.market;
-        meta.append(m);
-      }
-      if (item.not) {
-        const n = document.createElement("span");
-        n.textContent = item.not;
-        meta.append(n);
-      }
-      li.append(meta);
-    }
-
-    return li;
+  $("katFiltre").replaceChildren(...kategoriler.map(k => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (k === seciliKat ? " aktif" : "");
+    b.textContent = k;
+    b.onclick = () => { seciliKat = k; ciz(); };
+    return b;
   }));
 
-  $("mesaj").textContent = gorunen.length
-    ? `${gorunen.length} ürün gösteriliyor`
-    : "Bu filtrede ürün yok.";
-}
-
-async function calistir(body) {
-  $("mesaj").textContent = "Yükleniyor...";
-  try {
-    if (body) await istek(body);
-    tumUrunler = await istek();
-    ciz();
-    return true;
-  } catch (err) {
-    $("mesaj").textContent = "Olmadı: " + err.message;
-    return false;
-  }
-}
-
-$("form").onsubmit = async e => {
-  e.preventDefault();
-  const ok = await calistir({
-    action: "add",
-    urun: $("urun").value,
-    market: $("market").value,
-    not: $("not").value
+  const q = $("ara").value.trim().toLowerCase();
+  const gorunen = tumUrunler.filter(it => {
+    const mOk = seciliMarket === "Tümü" || marketleriAyir(it.market).includes(seciliMarket);
+    const kOk = seciliKat === "Tümü" || (it.kategori || "").trim() === seciliKat;
+    const qOk = !q || [it.urun, it.market, it.not, it.kategori].some(s => String(s || "").toLowerCase().includes(q));
+    return mOk && kOk && qOk;
   });
-  if (ok) {
-    $("urun").value = "";
-    $("market").value = "";
-    $("not").value = "";
-  }
-};
 
+  $("sayac").textContent = `${gorunen.length} ürün`;
+
+  if (!gorunen.length) {
+    const d = document.createElement("div");
+    d.className = "bos";
+    d.textContent = tumUrunler.length ? "Bu filtreye uygun ürün yok." : "Liste boş.";
+    $("liste").replaceChildren(d);
+    return;
+  }
+
+  $("liste").replaceChildren(...gorunen.map(it => {
+    const kart = document.createElement("div");
+    kart.className = "kart";
+
+    const ust = document.createElement("div");
+    ust.className = "kart-ust";
+    const ad = document.createElement("div");
+    ad.className = "urun";
+    ad.textContent = it.urun;
+    ust.append(ad);
+
+    if (it.kategori) {
+      const kat = document.createElement("span");
+      kat.className = "kat";
+      kat.textContent = it.kategori;
+      ust.append(kat);
+    }
+    kart.append(ust);
+
+    if (it.not) {
+      const not = document.createElement("div");
+      not.className = "not";
+      not.textContent = it.not;
+      kart.append(not);
+    }
+
+    const mList = marketleriAyir(it.market);
+    if (mList.length) {
+      const mWrap = document.createElement("div");
+      mWrap.className = "marketler";
+      mList.forEach(m => {
+        const tag = document.createElement("span");
+        tag.className = "mtag";
+        tag.textContent = m;
+        mWrap.append(tag);
+      });
+      kart.append(mWrap);
+    }
+
+    return kart;
+  }));
+}
+
+async function yukle() {
+  const onbellek = localStorage.getItem("market_cache");
+  if (onbellek && !tumUrunler.length) {
+    try {
+      tumUrunler = JSON.parse(onbellek);
+      $("bilgi").textContent = "Önbellekten gösteriliyor...";
+      ciz();
+    } catch {}
+  } else {
+    $("bilgi").textContent = "Güncelleniyor...";
+  }
+
+  try {
+    const res = await fetch(url + "?token=" + encodeURIComponent(token));
+    const data = await res.json();
+    if (data.status === "error") throw new Error(data.message);
+    tumUrunler = data;
+    localStorage.setItem("market_cache", JSON.stringify(data));
+    $("bilgi").textContent = "Güncel";
+    ciz();
+  } catch (err) {
+    $("bilgi").textContent = "Çevrimdışı / Hata: " + err.message;
+  }
+}
+
+$("ara").oninput = ciz;
+$("yenile").onclick = yukle;
 $("sifirla").onclick = () => {
   localStorage.removeItem("url");
   localStorage.removeItem("token");
+  localStorage.removeItem("market_cache");
   location.reload();
 };
 
-calistir();
+yukle();
 </script>
 </body>
 </html>
