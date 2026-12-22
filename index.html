@@ -496,15 +496,39 @@ function analizIcinKucult(img) {
 }
 
 function kirpVeKucult(img, box) {
+  if (typeof box === "string") {
+    try { box = JSON.parse(box); } catch { return ""; }
+  }
   if (!Array.isArray(box) || box.length !== 4) return "";
-  const [ymin, xmin, ymax, xmax] = box.map(Number);
-  if ([ymin, xmin, ymax, xmax].some(n => Number.isNaN(n))) return "";
+  let [ymin, xmin, ymax, xmax] = box.map(Number);
+  if ([ymin, xmin, ymax, xmax].some(n => !Number.isFinite(n))) return "";
+
+  // Eğer 0-1 arası ondalık döndüyse 0-1000 ölçeğine çevir
+  if (Math.max(ymin, xmin, ymax, xmax) <= 1.5) {
+    ymin *= 1000; xmin *= 1000; ymax *= 1000; xmax *= 1000;
+  }
+
+  // Sıralama ters geldiyse düzelt ve sınırları 0-1000'e sabitle
+  if (ymin > ymax) [ymin, ymax] = [ymax, ymin];
+  if (xmin > xmax) [xmin, xmax] = [xmax, xmin];
+  ymin = Math.max(0, Math.min(1000, ymin));
+  xmin = Math.max(0, Math.min(1000, xmin));
+  ymax = Math.max(0, Math.min(1000, ymax));
+  xmax = Math.max(0, Math.min(1000, xmax));
+
+  if (xmax - xmin < 10 || ymax - ymin < 10) return "";
+
   const iw = img.naturalWidth || img.width;
   const ih = img.naturalHeight || img.height;
-  const sx = Math.max(0, Math.floor((xmin / 1000) * iw));
-  const sy = Math.max(0, Math.floor((ymin / 1000) * ih));
-  const sw = Math.min(iw - sx, Math.max(10, Math.floor(((xmax - xmin) / 1000) * iw)));
-  const sh = Math.min(ih - sy, Math.max(10, Math.floor(((ymax - ymin) / 1000) * ih)));
+  const padX = (xmax - xmin) * 0.05;
+  const padY = (ymax - ymin) * 0.05;
+
+  const sx = Math.max(0, Math.floor(((xmin - padX) / 1000) * iw));
+  const sy = Math.max(0, Math.floor(((ymin - padY) / 1000) * ih));
+  const ex = Math.min(iw, Math.ceil(((xmax + padX) / 1000) * iw));
+  const ey = Math.min(ih, Math.ceil(((ymax + padY) / 1000) * ih));
+  const sw = Math.max(10, ex - sx);
+  const sh = Math.max(10, ey - sy);
 
   const c = document.createElement("canvas");
   const ctx = c.getContext("2d");
@@ -525,6 +549,7 @@ function kirpVeKucult(img, box) {
   }
   return "";
 }
+
 
 function onayListesiCiz() {
   $("onayListesi").replaceChildren(...onayAdaylari.map((it) => {
