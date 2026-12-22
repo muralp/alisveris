@@ -91,8 +91,6 @@ main{padding:1rem 0 3rem}
   background:var(--surface);border:1px solid var(--line);border-radius:14px;
   padding:.9rem;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:.5rem;
 }
-.card.alindi{opacity:.62}
-.card.alindi .urun{text-decoration:line-through}
 .card-body{display:flex;gap:.75rem;align-items:flex-start}
 .thumb{
   width:4.6rem;height:4.6rem;border-radius:10px;object-fit:contain;
@@ -106,17 +104,11 @@ main{padding:1rem 0 3rem}
   background:var(--surface-2);color:var(--muted);border:1px solid var(--line);
 }
 .not{font-size:.84rem;color:var(--muted);line-height:1.35}
-.card-foot{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:auto;padding-top:.25rem}
-.tags{display:flex;flex-wrap:wrap;gap:.3rem}
+.tags{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:auto;padding-top:.25rem}
 .tag{
   font-size:.74rem;font-weight:600;padding:.2rem .5rem;border-radius:7px;
   background:var(--accent-soft);color:var(--accent-fg);
 }
-.chk{
-  display:inline-flex;align-items:center;gap:.35rem;font-size:.8rem;color:var(--muted);
-  cursor:pointer;flex:none;user-select:none;
-}
-.chk input{width:1.15rem;height:1.15rem;accent-color:var(--accent);cursor:pointer}
 .empty{
   grid-column:1/-1;text-align:center;color:var(--muted);
   background:var(--surface);border:1px dashed var(--line);border-radius:14px;
@@ -384,7 +376,7 @@ function ciz() {
 
   $("liste").replaceChildren(...gorunen.map(it => {
     const card = document.createElement("article");
-    card.className = "card" + (it.alindi ? " alindi" : "");
+    card.className = "card";
 
     const body = document.createElement("div");
     body.className = "card-body";
@@ -431,43 +423,19 @@ function ciz() {
     body.append(info);
     card.append(body);
 
-    const foot = document.createElement("div");
-    foot.className = "card-foot";
+    const mList = marketleriAyir(it.market);
+    if (mList.length) {
+      const tags = document.createElement("div");
+      tags.className = "tags";
+      mList.forEach(m => {
+        const t = document.createElement("span");
+        t.className = "tag";
+        t.textContent = m;
+        tags.append(t);
+      });
+      card.append(tags);
+    }
 
-    const tags = document.createElement("div");
-    tags.className = "tags";
-    marketleriAyir(it.market).forEach(m => {
-      const t = document.createElement("span");
-      t.className = "tag";
-      t.textContent = m;
-      tags.append(t);
-    });
-
-    const lbl = document.createElement("label");
-    lbl.className = "chk";
-    const cb = document.createElement("input");
-    cb.type = "checkbox";
-    cb.checked = !!it.alindi;
-    cb.onchange = async () => {
-      const yeni = cb.checked;
-      it.alindi = yeni;
-      card.classList.toggle("alindi", yeni);
-      try {
-        await apiIstek({ action: "toggle", rowIndex: it.rowIndex, alindi: yeni });
-        try { localStorage.setItem("market_cache", JSON.stringify(tumUrunler)); } catch {}
-      } catch (err) {
-        it.alindi = !yeni;
-        cb.checked = !yeni;
-        card.classList.toggle("alindi", !yeni);
-        mesajGoster("Güncellenemedi: " + err.message);
-      }
-    };
-    const span = document.createElement("span");
-    span.textContent = "Alındı";
-    lbl.append(cb, span);
-
-    foot.append(tags, lbl);
-    card.append(foot);
     return card;
   }));
 }
