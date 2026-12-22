@@ -82,16 +82,22 @@ main{padding:1rem 0 3rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(17.5rem,1fr));gap:.8rem}
 .card{
   background:var(--surface);border:1px solid var(--line);border-radius:14px;
-  padding:1rem;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:.5rem;
+  padding:1rem;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:.55rem;
 }
+.card-body{display:flex;gap:.75rem;align-items:flex-start}
+.thumb{
+  width:4.2rem;height:4.2rem;border-radius:10px;object-fit:contain;
+  background:#fff;border:1px solid var(--line);flex:none;padding:.15rem;
+}
+.card-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:.3rem}
 .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem}
-.urun{font-size:1rem;font-weight:700;line-height:1.3}
+.urun{font-size:.98rem;font-weight:700;line-height:1.3}
 .kat{
   flex:none;font-size:.72rem;font-weight:600;padding:.2rem .5rem;border-radius:6px;
   background:var(--surface-2);color:var(--muted);border:1px solid var(--line);
 }
-.not{font-size:.87rem;color:var(--muted);line-height:1.4}
-.tags{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:auto;padding-top:.25rem}
+.not{font-size:.85rem;color:var(--muted);line-height:1.4}
+.tags{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:auto;padding-top:.2rem}
 .tag{
   font-size:.76rem;font-weight:600;padding:.22rem .55rem;border-radius:7px;
   background:var(--accent-soft);color:var(--accent-fg);
@@ -179,6 +185,10 @@ let tumUrunler = [];
 let seciliMarket = "Tümü";
 let seciliKat = "Tümü";
 
+const IMG_CACHE_KEY = "market_img_cache";
+let imgCache = {};
+try { imgCache = JSON.parse(localStorage.getItem(IMG_CACHE_KEY) || "{}"); } catch {}
+
 const getAyar = () => ({
   url: (localStorage.getItem("url") || "").trim(),
   token: (localStorage.getItem("token") || "").trim()
@@ -190,6 +200,41 @@ function marketleriAyir(str) {
     .split(/[,;/]+/)
     .map(s => s.trim())
     .filter(Boolean);
+}
+
+function temizAramaTerimi(urun) {
+  return String(urun || "")
+    .replace(/\(.*?\)/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function gorselGetir(urunAdi, imgEl) {
+  if (imgCache[urunAdi] === "NONE") return;
+  if (imgCache[urunAdi]) {
+    imgEl.src = imgCache[urunAdi];
+    imgEl.style.display = "block";
+    return;
+  }
+
+  try {
+    const q = encodeURIComponent(temizAramaTerimi(urunAdi));
+    const api = `https://de.openfoodfacts.org/cgi/search.pl?search_terms=${q}&search_simple=1&action=process&json=1&page_size=3&fields=product_name,image_front_small_url,image_small_url`;
+    const res = await fetch(api);
+    const data = await res.json();
+    const match = (data.products || []).find(p => p.image_front_small_url || p.image_small_url);
+    const foundUrl = match ? (match.image_front_small_url || match.image_small_url) : "";
+    if (foundUrl) {
+      imgCache[urunAdi] = foundUrl;
+      imgEl.src = foundUrl;
+      imgEl.style.display = "block";
+    } else {
+      imgCache[urunAdi] = "NONE";
+    }
+    localStorage.setItem(IMG_CACHE_KEY, JSON.stringify(imgCache));
+  } catch {
+    // Ağ/API hatasında sessizce görselsiz bırak
+  }
 }
 
 function sayimYap(dizi) {
@@ -266,6 +311,20 @@ function ciz() {
     const card = document.createElement("article");
     card.className = "card";
 
+    const body = document.createElement("div");
+    body.className = "card-body";
+
+    const img = document.createElement("img");
+    img.className = "thumb";
+    img.alt = it.urun;
+    img.loading = "lazy";
+    img.style.display = "none";
+    img.onerror = () => { img.style.display = "none"; };
+    body.append(img);
+
+    const info = document.createElement("div");
+    info.className = "card-info";
+
     const head = document.createElement("div");
     head.className = "card-head";
     const title = document.createElement("div");
@@ -278,14 +337,17 @@ function ciz() {
       k.textContent = it.kategori;
       head.append(k);
     }
-    card.append(head);
+    info.append(head);
 
     if (it.not) {
       const n = document.createElement("div");
       n.className = "not";
       n.textContent = it.not;
-      card.append(n);
+      info.append(n);
     }
+
+    body.append(info);
+    card.append(body);
 
     const mList = marketleriAyir(it.market);
     if (mList.length) {
@@ -299,6 +361,8 @@ function ciz() {
       });
       card.append(tags);
     }
+
+    gorselGetir(it.urun, img);
     return card;
   }));
 }
@@ -330,7 +394,7 @@ async function yukle() {
     ciz();
   } catch (err) {
     $("durum").textContent = "Bağlantı hatası";
-    hataGoster("Veri çekilemedi: " + err.message + " (URL'nin /exec ile bittiğini ve Apps Script'te 'Herkes' iznini kontrol et.)");
+    hataGoster("Veri çekilemedi: " + err.message);
   }
 }
 
@@ -342,7 +406,11 @@ function ayarAc() {
 }
 
 $("ara").oninput = ciz;
-$("yenileBtn").onclick = yukle;
+$("yenileBtn").onclick = () => {
+  localStorage.removeItem(IMG_CACHE_KEY);
+  imgCache = {};
+  yukle();
+};
 $("ayarBtn").onclick = ayarAc;
 $("kapatBtn").onclick = () => $("ayarModal").close();
 $("filtreTemizle").onclick = () => { seciliMarket = "Tümü"; seciliKat = "Tümü"; $("ara").value = ""; ciz(); };
@@ -357,7 +425,9 @@ $("silBtn").onclick = () => {
   localStorage.removeItem("url");
   localStorage.removeItem("token");
   localStorage.removeItem("market_cache");
+  localStorage.removeItem(IMG_CACHE_KEY);
   tumUrunler = [];
+  imgCache = {};
   $("ayarModal").close();
   ciz();
   yukle();
