@@ -3,37 +3,58 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Alışveriş Listesi</title>
+<title>Market Öneri Listesi</title>
 <style>
-:root{color-scheme:light dark}
-body{font-family:system-ui,sans-serif;max-width:32rem;margin:auto;padding:1rem}
-input,button{font:inherit;padding:.7rem;box-sizing:border-box}
-form{display:flex;gap:.5rem}
-#urun{flex:1;min-width:0}
-ul{list-style:none;padding:0}
-li{border-bottom:1px solid #8886}
-label{display:flex;gap:.8rem;padding:.9rem 0;align-items:center}
-input[type=checkbox]{width:1.4rem;height:1.4rem}
-:checked+span{text-decoration:line-through;opacity:.55}
+:root{color-scheme:light dark;--bg:#fff;--fg:#111;--muted:#666;--line:#8884;--chip:#8882;--accent:#0b6bcb}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--fg:#f1f1f1;--muted:#aaa;--line:#8885;--chip:#8883;--accent:#4da3ff}}
+body{font-family:system-ui,sans-serif;max-width:34rem;margin:auto;padding:1rem;background:var(--bg);color:var(--fg)}
+h1{font-size:1.35rem;margin:0 0 .8rem}
+input,button{font:inherit;padding:.65rem;box-sizing:border-box;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit}
+button{cursor:pointer}
+form{display:grid;gap:.5rem;margin-bottom:.8rem}
+.row{display:flex;gap:.5rem}
+.row input{flex:1;min-width:0}
+.filtreler{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0 1rem}
+.chip{padding:.35rem .7rem;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-size:.88rem}
+.chip.aktif{background:var(--accent);color:#fff;border-color:var(--accent)}
+ul{list-style:none;padding:0;margin:0}
+li{border-bottom:1px solid var(--line);padding:.75rem 0}
+.urun-ad{font-weight:600;line-height:1.35}
+.meta{font-size:.88rem;color:var(--muted);margin-top:.25rem;display:flex;flex-wrap:wrap;gap:.4rem .7rem}
+.market{color:var(--accent);font-weight:500}
+#mesaj{font-size:.9rem;color:var(--muted);margin:.4rem 0}
+#sifirla{margin-top:1.5rem;font-size:.85rem;color:var(--muted)}
 </style>
 </head>
 <body>
-<h1>Alışveriş listesi</h1>
+<h1>Market Öneri Listesi</h1>
+
 <form id="form">
-  <input id="urun" placeholder="Ürün adı" required>
-  <button>Ekle</button>
+  <div class="row">
+    <input id="urun" placeholder="Ürün adı" required>
+    <button type="submit">Ekle</button>
+  </div>
+  <div class="row">
+    <input id="market" placeholder="Market (ör. Rewe, Edeka)">
+    <input id="not" placeholder="Not (opsiyonel)">
+  </div>
 </form>
+
+<div id="filtreler" class="filtreler"></div>
 <p id="mesaj" role="status"></p>
 <ul id="liste"></ul>
 <button id="sifirla" type="button">Bağlantı bilgilerini sil</button>
+
 <script>
 const $ = id => document.getElementById(id);
+let tumUrunler = [];
+let seciliMarket = "Tümü";
 
 function ayar(ad, soru) {
   let v = localStorage.getItem(ad);
   if (!v) {
     v = (prompt(soru) || "").trim();
-    localStorage.setItem(ad, v);
+    if (v) localStorage.setItem(ad, v);
   }
   return v;
 }
@@ -49,25 +70,74 @@ async function istek(body) {
   return data;
 }
 
+function marketListesi(items) {
+  const set = new Set();
+  items.forEach(it => {
+    (it.market || "")
+      .split(/[,;/]+/)
+      .map(m => m.replace(/\(.*?\)/g, "").trim())
+      .filter(Boolean)
+      .forEach(m => set.add(m));
+  });
+  return ["Tümü", ...Array.from(set).sort((a, b) => a.localeCompare(b, "tr"))];
+}
+
+function ciz() {
+  const marketler = marketListesi(tumUrunler);
+  if (!marketler.includes(seciliMarket)) seciliMarket = "Tümü";
+
+  $("filtreler").replaceChildren(...marketler.map(m => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (m === seciliMarket ? " aktif" : "");
+    b.textContent = m;
+    b.onclick = () => { seciliMarket = m; ciz(); };
+    return b;
+  }));
+
+  const gorunen = seciliMarket === "Tümü"
+    ? tumUrunler
+    : tumUrunler.filter(it => (it.market || "").toLowerCase().includes(seciliMarket.toLowerCase()));
+
+  $("liste").replaceChildren(...gorunen.map(item => {
+    const li = document.createElement("li");
+
+    const ad = document.createElement("div");
+    ad.className = "urun-ad";
+    ad.textContent = item.urun;
+    li.append(ad);
+
+    if (item.market || item.not) {
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      if (item.market) {
+        const m = document.createElement("span");
+        m.className = "market";
+        m.textContent = "🛒 " + item.market;
+        meta.append(m);
+      }
+      if (item.not) {
+        const n = document.createElement("span");
+        n.textContent = item.not;
+        meta.append(n);
+      }
+      li.append(meta);
+    }
+
+    return li;
+  }));
+
+  $("mesaj").textContent = gorunen.length
+    ? `${gorunen.length} ürün gösteriliyor`
+    : "Bu filtrede ürün yok.";
+}
+
 async function calistir(body) {
-  $("mesaj").textContent = "Bekle...";
+  $("mesaj").textContent = "Yükleniyor...";
   try {
     if (body) await istek(body);
-    const items = await istek();
-    $("liste").replaceChildren(...items.map(item => {
-      const li = document.createElement("li");
-      const label = document.createElement("label");
-      const kutu = document.createElement("input");
-      const ad = document.createElement("span");
-      kutu.type = "checkbox";
-      kutu.checked = item.alindi;
-      kutu.onchange = () => calistir({ action: "toggle", rowIndex: item.rowIndex, alindi: kutu.checked });
-      ad.textContent = item.urun;
-      label.append(kutu, ad);
-      li.append(label);
-      return li;
-    }));
-    $("mesaj").textContent = items.length ? "" : "Liste boş. İlk ürünü ekle.";
+    tumUrunler = await istek();
+    ciz();
     return true;
   } catch (err) {
     $("mesaj").textContent = "Olmadı: " + err.message;
@@ -77,13 +147,25 @@ async function calistir(body) {
 
 $("form").onsubmit = async e => {
   e.preventDefault();
-  if (await calistir({ action: "add", urun: $("urun").value })) $("urun").value = "";
+  const ok = await calistir({
+    action: "add",
+    urun: $("urun").value,
+    market: $("market").value,
+    not: $("not").value
+  });
+  if (ok) {
+    $("urun").value = "";
+    $("market").value = "";
+    $("not").value = "";
+  }
 };
+
 $("sifirla").onclick = () => {
   localStorage.removeItem("url");
   localStorage.removeItem("token");
   location.reload();
 };
+
 calistir();
 </script>
 </body>
