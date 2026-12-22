@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alışveriş Listesi</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,sans-serif;max-width:32rem;margin:auto;padding:1rem}
+input,button{font:inherit;padding:.7rem;box-sizing:border-box}
+form{display:flex;gap:.5rem}
+#urun{flex:1;min-width:0}
+ul{list-style:none;padding:0}
+li{border-bottom:1px solid #8886}
+label{display:flex;gap:.8rem;padding:.9rem 0;align-items:center}
+input[type=checkbox]{width:1.4rem;height:1.4rem}
+:checked+span{text-decoration:line-through;opacity:.55}
+</style>
+</head>
+<body>
+<h1>Alışveriş listesi</h1>
+<form id="form">
+  <input id="urun" placeholder="Ürün adı" required>
+  <button>Ekle</button>
+</form>
+<p id="mesaj" role="status"></p>
+<ul id="liste"></ul>
+<button id="sifirla" type="button">Bağlantı bilgilerini sil</button>
+<script>
+const $ = id => document.getElementById(id);
+
+function ayar(ad, soru) {
+  let v = localStorage.getItem(ad);
+  if (!v) {
+    v = (prompt(soru) || "").trim();
+    localStorage.setItem(ad, v);
+  }
+  return v;
+}
+const url = ayar("url", "Apps Script web uygulaması URL'si (/exec ile biter):");
+const token = ayar("token", "Belirlediğin şifre (TOKEN):");
+
+async function istek(body) {
+  const res = body
+    ? await fetch(url, { method: "POST", body: JSON.stringify({ ...body, token }) })
+    : await fetch(url + "?token=" + encodeURIComponent(token));
+  const data = await res.json();
+  if (data.status === "error") throw new Error(data.message);
+  return data;
+}
+
+async function calistir(body) {
+  $("mesaj").textContent = "Bekle...";
+  try {
+    if (body) await istek(body);
+    const items = await istek();
+    $("liste").replaceChildren(...items.map(item => {
+      const li = document.createElement("li");
+      const label = document.createElement("label");
+      const kutu = document.createElement("input");
+      const ad = document.createElement("span");
+      kutu.type = "checkbox";
+      kutu.checked = item.alindi;
+      kutu.onchange = () => calistir({ action: "toggle", rowIndex: item.rowIndex, alindi: kutu.checked });
+      ad.textContent = item.urun;
+      label.append(kutu, ad);
+      li.append(label);
+      return li;
+    }));
+    $("mesaj").textContent = items.length ? "" : "Liste boş. İlk ürünü ekle.";
+    return true;
+  } catch (err) {
+    $("mesaj").textContent = "Olmadı: " + err.message;
+    return false;
+  }
+}
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  if (await calistir({ action: "add", urun: $("urun").value })) $("urun").value = "";
+};
+$("sifirla").onclick = () => {
+  localStorage.removeItem("url");
+  localStorage.removeItem("token");
+  location.reload();
+};
+calistir();
+</script>
+</body>
+</html>
